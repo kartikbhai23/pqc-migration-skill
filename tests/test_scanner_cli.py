@@ -51,6 +51,19 @@ class TestScannerCLI(unittest.TestCase):
                 r = self._run(d, "--max-per-rule", bad)
                 self.assertEqual(r.returncode, 2)
 
+    def test_fail_on_case_insensitive(self):
+        with tempfile.TemporaryDirectory() as d:
+            with open(os.path.join(d, "b.conf"), "w", encoding="utf-8") as fh:
+                fh.write("ssl_protocols TLSv1.2;\n")
+
+            for level in ("high", "medium", "low", "High"):
+                r = self._run(d, "--fail-on", level)
+                self.assertEqual(r.returncode, 1, f"--fail-on {level}: {r.stderr}")
+
+            for bad in ("invalid", "critical"):
+                r_bad = self._run(d, "--fail-on", bad)
+                self.assertEqual(r_bad.returncode, 2)
+
     def test_pqcignore_gitignore_and_ignore_file(self):
         with tempfile.TemporaryDirectory() as d:
             with open(os.path.join(d, ".gitignore"), "w", encoding="utf-8") as fh:
