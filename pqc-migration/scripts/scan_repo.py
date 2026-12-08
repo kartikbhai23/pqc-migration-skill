@@ -240,6 +240,12 @@ def classify_path(rel: str) -> str:
 def iter_files(root, excludes, self_dir, pqcignore_rules=None, pqcignore_hits=None):
     gi_patterns = load_gitignore(root)
     pqcignore_rules = pqcignore_rules or []
+    norm_excludes = []
+    for g in excludes:
+        while g.startswith(("./", ".\\")):
+            g = g[2:]
+        if g:
+            norm_excludes.append(g)
     root_real = os.path.realpath(root)
     for dirpath, dirnames, filenames in os.walk(root):
         rel_dir = os.path.relpath(dirpath, root).replace("\\", "/")
@@ -276,7 +282,7 @@ def iter_files(root, excludes, self_dir, pqcignore_rules=None, pqcignore_hits=No
                 if pqcignore_hits is not None:
                     pqcignore_hits.append((rel_posix, matched[0], matched[1]))
                 continue
-            if any(fnmatch.fnmatch(rel, g) or fnmatch.fnmatch(fn, g) for g in excludes):
+            if any(fnmatch.fnmatch(rel, g) or fnmatch.fnmatch(fn, g) for g in norm_excludes):
                 continue
             try:
                 if os.path.getsize(path) > MAX_BYTES:
